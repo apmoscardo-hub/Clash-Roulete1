@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <title>Jogo 3D com Obstáculos</title>
+  <style>
+    body { margin: 0; overflow: hidden; }
+    #info {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      padding: 10px;
+      background: rgba(0,0,0,0.5);
+      color: white;
+      font-family: sans-serif;
+    }
+  </style>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+</head>
+<body>
+  <div id="info">Use as setas para mover o cubo | Pontos: <span id="score">0</span></div>
+  <script>
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(75, window.innerWidth/window.innerHeight, 0.1, 1000);
+
+    const renderer = new THREE.WebGLRenderer();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    document.body.appendChild(renderer.domElement);
+
+    // Chão
+    const planeGeometry = new THREE.PlaneGeometry(50, 50);
+    const planeMaterial = new THREE.MeshBasicMaterial({ color: 0x555555, side: THREE.DoubleSide });
+    const plane = new THREE.Mesh(planeGeometry, planeMaterial);
+    plane.rotation.x = Math.PI / 2;
+    scene.add(plane);
+
+    // Cubo do jogador
+    const cubeGeometry = new THREE.BoxGeometry();
+    const cubeMaterial = new THREE.MeshBasicMaterial({ color: 0x00ff00 });
+    const cube = new THREE.Mesh(cubeGeometry, cubeMaterial);
+    cube.position.y = 0.5;
+    scene.add(cube);
+
+    // Inimigos
+    const enemies = [];
+    function spawnEnemy() {
+      const enemyGeometry = new THREE.BoxGeometry();
+      const enemyMaterial = new THREE.MeshBasicMaterial({ color: 0xff0000 });
+      const enemy = new THREE.Mesh(enemyGeometry, enemyMaterial);
+      enemy.position.set((Math.random() - 0.5) * 20, 0.5, -20);
+      scene.add(enemy);
+      enemies.push(enemy);
+    }
+
+    setInterval(spawnEnemy, 2000); // cria inimigos a cada 2s
+
+    camera.position.z = 10;
+    camera.position.y = 5;
+    camera.lookAt(cube.position);
+
+    const keys = { ArrowUp: false, ArrowDown: false, ArrowLeft: false, ArrowRight: false };
+    document.addEventListener('keydown', (e) => keys[e.key] = true);
+    document.addEventListener('keyup', (e) => keys[e.key] = false);
+
+    let score = 0;
+    const scoreEl = document.getElementById('score');
+
+    function animate() {
+      requestAnimationFrame(animate);
+
+      // Movimento do jogador
+      if (keys.ArrowUp) cube.position.z -= 0.2;
+      if (keys.ArrowDown) cube.position.z += 0.2;
+      if (keys.ArrowLeft) cube.position.x -= 0.2;
+      if (keys.ArrowRight) cube.position.x += 0.2;
+
+      // Movimento dos inimigos
+      enemies.forEach((enemy, i) => {
+        enemy.position.z += 0.1;
+
+        // Colisão simples
+        const dist = cube.position.distanceTo(enemy.position);
+        if (dist < 1) {
+          alert("Game Over! Pontuação final: " + score);
+          window.location.reload();
+        }
+
+        // Se passar do jogador, aumenta pontuação
+        if (enemy.position.z > 10) {
+          scene.remove(enemy);
+          enemies.splice(i, 1);
+          score++;
+          scoreEl.textContent = score;
+        }
+      });
+
+      camera.lookAt(cube.position);
+      renderer.render(scene, camera);
+    }
+
+    animate();
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+  </script>
+</body>
+</html>
